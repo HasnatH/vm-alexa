@@ -1,0 +1,43 @@
+# Secrets and local env
+.env
+.env.*
+!.env.example
+scheduler/.dev.vars
+!scheduler/.dev.vars.example
+*.pem
+*.p12
+*.key
+*.mobileprovision
+
+# Swift / Xcode
+.build/
+.swiftpm/
+DerivedData/
+*.app
+dist/
+xcuserdata/
+*.xcuserstate
+*.xcworkspace
+*.xcodeproj/project.xcworkspace/
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM
+*.dSYM.zip
+
+# Node / Wrangler
+scheduler/node_modules/
+scheduler/.wrangler/
+node_modules/
+
+# Local agent and design scratch
+.superpowers/
+docs/superpowers/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~
+*.log

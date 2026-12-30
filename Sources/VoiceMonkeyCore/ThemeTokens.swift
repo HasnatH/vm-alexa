@@ -1,0 +1,66 @@
+import Foundation
+
+public enum ThemeTokens {
+    public static let buttonLabelDark = "#202C3C"
+    public static let buttonLabelLight = "#FFFFFF"
+
+    public static let light: [String: String] = [
+        "Background": "#F5F5F2",
+        "Surface": "#FFFFFF",
+        "Surface Secondary": "#F0F1ED",
+        "Surface Elevated": "#FFFFFF",
+        "Surface Selected": "#E6EDE7",
+        "Border": "#C8CEC8",
+        "Text Primary": "#202C3C",
+        "Text Secondary": "#65716D",
+        "Text Tertiary": "#65716D",
+        "Text Inverse": "#FFFFFF",
+        "Primary Action": "#607D68",
+        "Primary Hover": "#526D5A",
+        "Primary Pressed": "#455E4C",
+        "Primary Subtle": "#E6EDE7",
+        "Secondary Action": "#3E7384",
+        "Accent": "#B47755",
+        "Accent Text": "#8C5538",
+        "Accent Subtle": "#F4E9E1",
+        "Success": "#347A56",
+        "Warning": "#A97532",
+        "Error": "#BD5656",
+        "Disabled": "#6B7573",
+        "Running": "#3E7384",
+        "Upcoming": "#8C5538",
+        "Enabled": "#607D68",
+        "Paused": "#6B7573",
+        "Sidebar": "#202C3C",
+    ]
+
+    public static let dark: [String: String] = [
+        "Background": "#141C26",
+        "Sidebar": "#1A2430",
+        "Surface": "#2A3848",
+        "Surface Secondary": "#314456",
+        "Surface Elevated": "#354656",
+        "Surface Selected": "#354B42",
+        "Border": "#495763",
+        "Text Primary": "#F0F2EF",
+        "Text Secondary": "#B1BBB9",
+        "Text Tertiary": "#9AA6A3",
+        "Text Inverse": "#202C3C",
+        "Primary Action": "#789781",
+        "Primary Hover": "#89A791",
+        "Primary Pressed": "#607D68",
+        "Primary Subtle": "#293B35",
+        "Secondary Action": "#6299AA",
+        "Accent": "#C58B68",
+        "Accent Text": "#C58B68",
+        "Accent Subtle": "#44352D",
+        "Success": "#70B88B",
+        "Warning": "#D5A45F",
+        "Error": "#E17D7D",
+        "Disabled": "#9AA6A3",
+        "Running": "#72AFC0",
+        "Upcoming": "#C58B68",
+        "Enabled": "#789781",
+        "Paused": "#9AA6A3",
+    ]
+}
