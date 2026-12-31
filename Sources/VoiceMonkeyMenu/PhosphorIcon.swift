@@ -23,6 +23,7 @@ enum PhosphorName {
     case monitor
     case bell
     case circleHalf
+    case info
     case caretDown
     case caretLeft
     case caretRight
@@ -50,6 +51,7 @@ enum PhosphorName {
         case .monitor: return .monitor
         case .bell: return .bell
         case .circleHalf: return .circleHalf
+        case .info: return .info
         case .caretDown: return .caretDown
         case .caretLeft: return .caretLeft
         case .caretRight: return .caretRight

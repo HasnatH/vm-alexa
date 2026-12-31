@@ -89,14 +89,6 @@ struct AppShellView: View {
                 sidebarItem(section, expanded: expanded)
             }
             Spacer()
-            if expanded {
-                Text("Unofficial. Not affiliated with Amazon or Voice Monkey.")
-                    .font(AppFonts.ui(.caption, choice: presentation.fontSizeChoice))
-                    .foregroundStyle(Theme.color("Text Secondary", scheme: scheme))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 10)
-                    .padding(.bottom, 4)
-            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 16)

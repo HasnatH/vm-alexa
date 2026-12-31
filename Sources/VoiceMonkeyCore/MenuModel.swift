@@ -269,8 +269,16 @@ public final class MenuModel: ObservableObject {
         !trimmedToken().isEmpty
     }
 
+    public func savedVoiceMonkeyToken() -> String {
+        trimmedToken()
+    }
+
     public var hasSavedScheduleSecret: Bool {
         !scheduleSettings.secret().isEmpty
+    }
+
+    public var canResetScheduleServer: Bool {
+        !scheduleSettings.address().isEmpty || hasSavedScheduleSecret
     }
 
     public var scheduleServerAddress: String {
@@ -308,6 +316,23 @@ public final class MenuModel: ObservableObject {
             return error.message
         } catch {
             return "Could not save the schedule server"
+        }
+    }
+
+    public func resetScheduleServer() -> String? {
+        do {
+            try scheduleSettings.reset()
+            scheduleServerConfigured = scheduleSettings.isConfigured()
+            invalidateScheduleRefresh()
+            schedules = []
+            upcoming = []
+            scheduleNextRuns = []
+            recentRuns = []
+            lastScheduleLoadSucceeded = false
+            scheduleBanner = nil
+            return nil
+        } catch {
+            return "Could not reset the schedule server"
         }
     }
 
@@ -557,6 +582,10 @@ public final class MenuModel: ObservableObject {
             applyScheduleTimes()
             scheduleBanner = nil
             lastScheduleLoadSucceeded = true
+        } catch let error as UserFacingError {
+            guard generation == scheduleGeneration else { return }
+            scheduleBanner = error.message
+            lastScheduleLoadSucceeded = false
         } catch {
             guard generation == scheduleGeneration else { return }
             scheduleBanner = "Could not reach the schedule server"

@@ -96,9 +96,9 @@ struct ScheduleEditorView: View {
                                     .textFieldStyle(.plain)
                                     .font(AppFonts.numeric(.rowTitle, weight: .medium))
                                     .foregroundStyle(Theme.color("Text Primary", scheme: scheme))
-                                    .onChange(of: timeText) { _, value in
-                                        let sanitized = ScheduleTime.sanitize(value)
-                                        if sanitized != value { timeText = sanitized }
+                                    .onChange(of: timeText) { previous, value in
+                                        let formatted = ScheduleTime.formatInput(previous: previous, next: value)
+                                        if formatted != value { timeText = formatted }
                                     }
                             }
                         }

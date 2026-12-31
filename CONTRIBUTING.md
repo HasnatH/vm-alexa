@@ -24,7 +24,7 @@ cd scheduler && npm install && npm test
 1. Keep each change focused.
 2. Add or update tests for Core behavior.
 3. Describe what changed and how you checked it.
-4. Do not commit `dist/`, `.build/`, `scheduler/node_modules/`, or secrets.
+4. Do not commit `dist/`, `.build/`, `scheduler/node_modules/`, `scheduler/wrangler.jsonc`, or secrets.
 
 By contributing, you agree that your work is licensed under the MIT License.
 

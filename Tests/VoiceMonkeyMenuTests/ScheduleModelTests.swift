@@ -48,7 +48,7 @@ final class ScheduleModelTests: XCTestCase {
 
         await server.rejectMutations(status: 401, body: "Unauthorized")
         let deleteFailure = await model.deleteSchedule(id: id)
-        XCTAssertEqual(deleteFailure, "Could not reach the schedule server")
+        XCTAssertEqual(deleteFailure, "The schedule server rejected the secret")
         XCTAssertEqual(model.schedules, before)
     }
 

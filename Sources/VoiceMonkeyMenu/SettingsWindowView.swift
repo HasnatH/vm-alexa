@@ -37,6 +37,8 @@ struct SettingsWindowView: View {
             notificationsPane
         case .appearance:
             appearancePane
+        case .disclaimer:
+            disclaimerPane
         }
     }
 
@@ -47,9 +49,6 @@ struct SettingsWindowView: View {
                     .font(AppFonts.ui(.screenTitle, weight: .bold, choice: presentation.fontSizeChoice))
                     .foregroundStyle(Theme.color("Text Primary", scheme: scheme))
                 Text("The token is stored in the login Keychain and is used only for this Mac.")
-                    .font(AppFonts.ui(.sidebar, choice: presentation.fontSizeChoice))
-                    .foregroundStyle(Theme.color("Text Secondary", scheme: scheme))
-                Text("VM Alexa is unofficial and is not affiliated with Amazon or Voice Monkey.")
                     .font(AppFonts.ui(.sidebar, choice: presentation.fontSizeChoice))
                     .foregroundStyle(Theme.color("Text Secondary", scheme: scheme))
                     .padding(.bottom, 14)
@@ -129,6 +128,18 @@ struct SettingsWindowView: View {
                     settings.enabled = notificationsEnabled
                 }
             }
+            Spacer()
+        }
+        .padding(.horizontal, DockMetrics.settingsPaddingX)
+        .padding(.vertical, DockMetrics.mainPadding)
+    }
+
+    private var disclaimerPane: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            settingsTitle(
+                "Disclaimer",
+                intro: "VM Alexa is unofficial and is not affiliated with Amazon or Voice Monkey."
+            )
             Spacer()
         }
         .padding(.horizontal, DockMetrics.settingsPaddingX)

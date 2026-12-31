@@ -1,6 +1,6 @@
 # VM Alexa
 
-VM Alexa is a macOS Dock app for [Voice Monkey](https://voicemonkey.io) routine triggers. The main window is the full app: Home, Routines, Schedules, History, and Settings. The menu bar extra is optional and stays available for quick triggers.
+VM Alexa is a macOS Dock and MenuBar app for [Voice Monkey](https://voicemonkey.io) routine triggers for Amazon Alexa. The main window is the full app: Home, Routines, Schedules, History, and Settings. The menu bar extra is optional and stays available for quick triggers.
 
 This is an unofficial app. It is not affiliated with Amazon or Voice Monkey.
 
@@ -23,12 +23,15 @@ The token is stored in your login Keychain. It is not written into the app or th
 
 Each Voice Monkey account has a monthly request quota. Free accounts currently get 200 requests. Listing routines and triggering them both count. Check [Voice Monkey pricing](https://voicemonkey.io/pricing) for the current limits.
 
-Schedules need a Cloudflare Worker as well as the Mac app. After the Worker is deployed, open Settings > Account, choose **Schedule server setup** for the numbered guide, then enter:
+Schedules need a Cloudflare Worker as well as the Mac app. Open Settings > Account and choose **Setup schedule server**. The app installs the Worker tools, asks you to finish Cloudflare login if needed, asks you to enter and confirm a secret, then saves the Worker address and secret. You still need Node.js and a Cloudflare account.
 
-- The Worker URL in **Schedule server address**
-- The same secret you set as `SCHEDULE_SECRET` in **Schedule server secret**
+You can also run the same setup from the repository root:
 
-Worker setup is also in [docs/scheduler.md](docs/scheduler.md). Until both the address and secret are saved, manual clicks still work.
+```bash
+./setup-schedule-server.sh
+```
+
+If you already deployed the Worker yourself, paste the address and secret into the Account fields. Until both values are saved, manual clicks still work. Worker details are in [docs/scheduler.md](docs/scheduler.md).
 
 ## Build from source
 
@@ -56,7 +59,7 @@ Routines lists every routine trigger. You can give each routine a nickname, drag
 
 Schedules is the Clock-style list. Add, edit, turn On or Off, skip, and delete schedules there. History is its own sidebar item, with All, Routine, and Dates filters.
 
-Settings lives in the Dock window. Location stores the default place and timezone for sunrise and sunset. Appearance can follow System, Light, or Dark, and Font size can be Small, Regular, or Large. The default appearance is System. The default font size is Regular.
+Settings lives in the Dock window. Location stores the default place and timezone for sunrise and sunset. Appearance can follow System, Light, or Dark, and Font size can be Small, Regular, or Large. The default appearance is System. The default font size is Regular. Disclaimer says the app is unofficial and is not affiliated with Amazon or Voice Monkey.
 
 ## Menu bar
 
@@ -64,24 +67,20 @@ Settings > Menu Bar can hide the menu bar extra and hide the Upcoming section. T
 
 ## Schedules
 
-Schedules are stored and run by a Cloudflare Worker in the `scheduler` folder, so they still fire while the Mac is asleep. Setup for that Worker is in [docs/scheduler.md](docs/scheduler.md).
+Schedules are stored and run by a Cloudflare Worker in the `scheduler` folder, so they still fire while the Mac is asleep. Use **Setup schedule server** in Settings > Account, or run `./setup-schedule-server.sh` from the repository root.
 
-To use schedules, open Settings > Account and enter:
+If you set the Worker up yourself, open Settings > Account and enter:
 
 - Your Worker URL in **Schedule server address**, for example `https://voice-monkey-scheduler.<your-subdomain>.workers.dev`
 - The schedule secret in **Schedule server secret**. This is the same value you set as the Worker's `SCHEDULE_SECRET`.
 
-Then choose Save schedule server. The schedule secret is stored in your login Keychain. Until both values are saved, the menu and manual clicks still work.
+Then choose Save schedule server. The schedule secret is stored in your login Keychain. Reset schedule server asks for confirmation, then removes both the saved address and secret from this Mac. Until both values are saved, the menu and manual clicks still work.
 
 A schedule can fire at a clock time, sunrise, or sunset. Sunrise and sunset stay unavailable until Settings > Location has a picked place and timezone.
 
-If the app cannot reach the Worker, it shows `Could not reach the schedule server`.
+If the app cannot reach the Worker, it shows `Could not reach the schedule server`. If the Worker rejects the saved secret, it shows `The schedule server rejected the secret`.
 
-The Worker keeps its own copy of the Voice Monkey token. Saving a new token in the app updates only this Mac. To update the Worker's token, run this from the `scheduler` folder and type the new token at the prompt:
-
-```bash
-npx wrangler secret put VOICEMONKEY_TOKEN
-```
+The Worker keeps its own copy of the Voice Monkey token. Saving a new token in the app updates only this Mac. Run **Setup schedule server** again, or run `./setup-schedule-server.sh`, to copy the current token to the Worker.
 
 ## Notifications
 
@@ -109,6 +108,7 @@ Do not commit:
 - Voice Monkey API tokens
 - The schedule server secret
 - `scheduler/.dev.vars`
+- `scheduler/wrangler.jsonc`
 - Cloudflare login state under `scheduler/.wrangler/`
 
 Those values belong in the login Keychain or in Wrangler secrets.

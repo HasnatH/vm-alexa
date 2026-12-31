@@ -222,12 +222,13 @@ final class ScheduleClientTests: XCTestCase {
         await assertFailure("Invalid schedule") { try await client.delete(id: "sch-1") }
     }
 
-    func testUnauthorizedUsesTheScheduleServerMessage() async {
+    func testUnauthorizedSaysTheSecretWasRejected() async {
         let client = makeClient(RecordingTransport { _ in
             HTTPResponse(status: 401, data: Data("Unauthorized".utf8))
         })
-        await assertFailure("Could not reach the schedule server") { _ = try await client.create(self.draft()) }
-        await assertFailure("Could not reach the schedule server") { try await client.delete(id: "sch-1") }
+        await assertFailure("The schedule server rejected the secret") { _ = try await client.snapshot() }
+        await assertFailure("The schedule server rejected the secret") { _ = try await client.create(self.draft()) }
+        await assertFailure("The schedule server rejected the secret") { try await client.delete(id: "sch-1") }
     }
 
     func testScheduleTimeValidation() {
@@ -248,6 +249,20 @@ final class ScheduleClientTests: XCTestCase {
         XCTAssertEqual(ScheduleTime.sanitize("1"), "1")
         XCTAssertEqual(ScheduleTime.sanitize("12"), "12")
         XCTAssertEqual(ScheduleTime.sanitize("123"), "12:3")
+    }
+
+    func testScheduleTimeAddsAColonAfterTheSecondHourDigit() {
+        XCTAssertEqual(ScheduleTime.formatInput(previous: "", next: "0"), "0")
+        XCTAssertEqual(ScheduleTime.formatInput(previous: "0", next: "03"), "03:")
+        XCTAssertEqual(ScheduleTime.formatInput(previous: "03:", next: "03:1"), "03:1")
+        XCTAssertEqual(ScheduleTime.formatInput(previous: "03:1", next: "03:15"), "03:15")
+        XCTAssertEqual(ScheduleTime.formatInput(previous: "", next: "0730"), "07:30")
+    }
+
+    func testScheduleTimeBackspaceFromTheFirstMinuteDigitRemovesTheColonAndMinuteDigit() {
+        XCTAssertEqual(ScheduleTime.formatInput(previous: "03:1", next: "03:"), "03")
+        XCTAssertEqual(ScheduleTime.formatInput(previous: "03:", next: "03"), "03")
+        XCTAssertEqual(ScheduleTime.formatInput(previous: "03:15", next: "03:1"), "03:1")
     }
 
     private func makeClient(_ transport: any HTTPTransport) -> ScheduleClient {

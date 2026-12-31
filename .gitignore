@@ -4,6 +4,7 @@
 !.env.example
 scheduler/.dev.vars
 !scheduler/.dev.vars.example
+secrets.json
 *.pem
 *.p12
 *.key
@@ -29,6 +30,10 @@ xcuserdata/
 scheduler/node_modules/
 scheduler/.wrangler/
 node_modules/
+
+# Local scheduler setup output
+scheduler/wrangler.jsonc
+scheduler/wrangler.jsonc.bak
 
 # Local agent and design scratch
 .superpowers/

@@ -7,6 +7,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     case menuBar
     case notifications
     case appearance
+    case disclaimer
 
     var id: String { rawValue }
 
@@ -17,6 +18,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .menuBar: return "Menu Bar"
         case .notifications: return "Notifications"
         case .appearance: return "Appearance"
+        case .disclaimer: return "Disclaimer"
         }
     }
 
@@ -27,6 +29,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .menuBar: return .monitor
         case .notifications: return .bell
         case .appearance: return .circleHalf
+        case .disclaimer: return .info
         }
     }
 }

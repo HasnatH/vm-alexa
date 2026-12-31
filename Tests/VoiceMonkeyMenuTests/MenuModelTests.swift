@@ -403,6 +403,23 @@ final class MenuModelTests: XCTestCase {
         XCTAssertFalse(recorded.contains { $0.url?.host == "api-v3.voicemonkey.io" })
     }
 
+    func testRejectedScheduleSecretShowsOnTheScheduleBanner() async {
+        let scheduleTransport = SequenceTransport(steps: [
+            { _ in HTTPResponse(status: 401, data: Data("Unauthorized".utf8)) }
+        ])
+        let model = MenuModel(
+            tokens: MemoryTokenStore("token"),
+            makeTransport: { SequenceTransport(steps: []) },
+            preferencesDefaults: isolatedDefaults(),
+            scheduleSettings: configuredScheduleSettings(),
+            makeScheduleTransport: { scheduleTransport }
+        )
+
+        await model.refreshSchedules()
+
+        XCTAssertEqual(model.scheduleBanner, "The schedule server rejected the secret")
+    }
+
     func testNextFormat() {
         let calendar = gmtCalendar()
         let date = calendar.date(from: DateComponents(year: 2026, month: 12, day: 11, hour: 1, minute: 48))!
@@ -439,6 +456,29 @@ final class MenuModelTests: XCTestCase {
         ))
         XCTAssertEqual(secrets.load(), "schedule-secret")
         XCTAssertTrue(model.scheduleServerConfigured)
+    }
+
+    func testResetScheduleServerRemovesTheAddressAndSecretAndStopsScheduleLoads() async {
+        let secrets = MemoryTokenStore("schedule-secret")
+        let defaults = UserDefaults(suiteName: "schedule-\(UUID().uuidString)")!
+        defaults.set("https://scheduler.example.test", forKey: ScheduleSettings.addressKey)
+        let model = MenuModel(
+            tokens: MemoryTokenStore("token"),
+            makeTransport: { SequenceTransport(steps: []) },
+            preferencesDefaults: isolatedDefaults(),
+            scheduleSettings: ScheduleSettings(defaults: defaults, secrets: secrets)
+        )
+        XCTAssertTrue(model.scheduleServerConfigured)
+        XCTAssertTrue(model.canResetScheduleServer)
+        XCTAssertNil(model.resetScheduleServer())
+        XCTAssertFalse(model.hasSavedScheduleSecret)
+        XCTAssertFalse(model.scheduleServerConfigured)
+        XCTAssertFalse(model.canResetScheduleServer)
+        XCTAssertEqual(model.scheduleServerAddress, "")
+        XCTAssertNil(secrets.load())
+        XCTAssertNil(defaults.string(forKey: ScheduleSettings.addressKey))
+        await model.refreshSchedules()
+        XCTAssertTrue(model.schedules.isEmpty)
     }
 
     func testRefreshSchedulesPicksUpASecretThatWasMissingAtLaunch() async {

@@ -44,4 +44,9 @@ public struct ScheduleSettings: @unchecked Sendable {
         defaults.set(trimmedAddress, forKey: Self.addressKey)
         try secrets.save(trimmedSecret)
     }
+
+    public func reset() throws {
+        defaults.removeObject(forKey: Self.addressKey)
+        try secrets.delete()
+    }
 }

@@ -15,7 +15,8 @@ struct TokenSettingsView: View {
     @State private var serverMessage: String?
     @State private var serverIsError = false
     @State private var editingServer = false
-    @State private var showingServerGuide = false
+    @State private var showingServerSetup = false
+    @State private var showingResetWarning = false
     @Environment(\.colorScheme) private var scheme
 
     private static let tokenPage = URL(string: "https://app.voicemonkey.io/tokens")!
@@ -32,6 +33,12 @@ struct TokenSettingsView: View {
             if let scheduleBanner = model.scheduleBanner {
                 SettingsStatusText(text: scheduleBanner, isError: true)
             }
+        }
+        .alert(ScheduleServerSetup.resetWarningTitle, isPresented: $showingResetWarning) {
+            Button("Reset", role: .destructive, action: resetServer)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(ScheduleServerSetup.resetWarningMessage)
         }
         .onAppear {
             editingToken = !model.hasSavedToken
@@ -121,20 +128,21 @@ struct TokenSettingsView: View {
                 .font(AppFonts.ui(.caption, weight: .medium))
                 .foregroundStyle(Theme.color("Text Secondary", scheme: scheme))
             MarkdownLabel(
-                markdown: "Paste your Worker URL and the same secret you set as `SCHEDULE_SECRET`.",
+                markdown: "Use **Setup schedule server** to create the Worker, or paste the address and secret yourself.",
                 role: .sidebar,
                 color: Theme.color("Text Secondary", scheme: scheme)
             )
-            Button("Schedule server setup") {
-                showingServerGuide = true
+            DockPrimaryButton(title: "Setup schedule server", icon: .plus, iconWeight: .bold) {
+                serverMessage = nil
+                showingServerSetup = true
             }
-            .buttonStyle(.plain)
-            .font(AppFonts.ui(.sidebar, weight: .semibold))
-            .foregroundStyle(Theme.color("Primary Action", scheme: scheme))
-            .dockPointer()
-            .sheet(isPresented: $showingServerGuide) {
-                ScheduleServerGuideView {
-                    showingServerGuide = false
+            .sheet(isPresented: $showingServerSetup) {
+                ScheduleServerSetupView(model: model) {
+                    showingServerSetup = false
+                    serverAddress = model.scheduleServerAddress
+                    editingServer = !model.scheduleServerConfigured
+                    serverMessage = nil
+                    onSaved()
                 }
             }
 
@@ -161,6 +169,11 @@ struct TokenSettingsView: View {
                     }
                     .disabled(!model.scheduleServerConfigured)
                     Spacer()
+                    if model.canResetScheduleServer {
+                        DockGhostButton(title: "Reset schedule server") {
+                            showingResetWarning = true
+                        }
+                    }
                     DockPrimaryButton(title: "Save schedule server", action: saveServer)
                 }
             } else {
@@ -170,7 +183,12 @@ struct TokenSettingsView: View {
                 Text("A secret is saved")
                     .font(AppFonts.ui(.body))
                     .foregroundStyle(Theme.color("Text Secondary", scheme: scheme))
-                HStack {
+                HStack(spacing: 8) {
+                    if model.canResetScheduleServer {
+                        DockGhostButton(title: "Reset schedule server") {
+                            showingResetWarning = true
+                        }
+                    }
                     DockPrimaryButton(title: "Edit") {
                         serverAddress = model.scheduleServerAddress
                         serverSecret = ""
@@ -235,79 +253,147 @@ struct TokenSettingsView: View {
             Task { await model.refreshVisibleSurfaces() }
         }
     }
+
+    private func resetServer() {
+        if let failure = model.resetScheduleServer() {
+            serverIsError = true
+            serverMessage = failure
+        } else {
+            serverAddress = ""
+            serverSecret = ""
+            serverIsError = false
+            serverMessage = "Schedule server reset"
+            editingServer = true
+            Task { await model.refreshVisibleSurfaces() }
+        }
+    }
 }
 
-private struct ScheduleServerGuideView: View {
+private struct ScheduleServerSetupView: View {
+    @ObservedObject var model: MenuModel
     var onClose: () -> Void
+    @StateObject private var runner = ScheduleServerSetupRunner()
+    @State private var secret = ""
+    @State private var confirmation = ""
+    @State private var submittedSecret = ""
+    @State private var localError: String?
     @Environment(\.colorScheme) private var scheme
+
+    private var setupLocked: Bool {
+        runner.isRunning || runner.needsLogin
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Schedule server setup")
+            Text("Setup schedule server")
                 .font(AppFonts.ui(.homeHeader, weight: .bold))
                 .foregroundStyle(Theme.color("Text Primary", scheme: scheme))
-            MarkdownLabel(
-                markdown: "Do this once, from the `scheduler` folder.",
-                role: .sidebar,
-                color: Theme.color("Text Secondary", scheme: scheme)
-            )
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    guideStep(1, "Install the Worker tools.", commands: ["npm install"])
-                    guideStep(2, "Sign in to Cloudflare.", commands: ["npx wrangler login"])
-                    guideStep(3, "Create the database.", commands: ["npx wrangler d1 create voice-monkey-schedules"])
-                    guideStep(4, "Copy the printed `database_id` into `scheduler/wrangler.jsonc`.")
-                    guideStep(5, "Apply the schema.", commands: ["npx wrangler d1 execute voice-monkey-schedules --remote --file=./schema.sql"])
-                    guideStep(6, "Set the secrets. Wrangler will ask for each value.", commands: [
-                        "npx wrangler secret put SCHEDULE_SECRET",
-                        "npx wrangler secret put VOICEMONKEY_TOKEN",
-                    ])
-                    guideStep(7, "Deploy the Worker.", commands: ["npx wrangler deploy"])
-                    guideStep(8, "Paste the Worker URL into **Schedule server address**.")
-                    guideStep(9, "Paste the same `SCHEDULE_SECRET` into **Schedule server secret**, then save.")
+            HStack(alignment: .center, spacing: 8) {
+                if runner.isRunning {
+                    ProgressView()
+                        .controlSize(.small)
+                }
+                Text(runner.status)
+                    .font(AppFonts.ui(.body))
+                    .foregroundStyle(Theme.color("Text Primary", scheme: scheme))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if runner.finishedURL == nil, let warning = overwriteWarning {
+                Text(warning)
+                    .font(AppFonts.ui(.body))
+                    .foregroundStyle(Theme.color("Warning", scheme: scheme))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if runner.finishedURL == nil {
+                DockLabel(text: "Enter secret")
+                DockField {
+                    SecureField("Enter secret", text: $secret)
+                        .textFieldStyle(.plain)
+                        .font(AppFonts.ui(.body))
+                        .disabled(setupLocked)
+                }
+                DockLabel(text: "Confirm secret")
+                DockField {
+                    SecureField("Confirm secret", text: $confirmation)
+                        .textFieldStyle(.plain)
+                        .font(AppFonts.ui(.body))
+                        .disabled(setupLocked)
                 }
             }
-            .frame(maxHeight: 420)
-            MarkdownLabel(
-                markdown: "Saving a token here updates only this Mac. After you rotate the Voice Monkey token, run `npx wrangler secret put VOICEMONKEY_TOKEN` again.",
-                role: .caption,
-                color: Theme.color("Text Secondary", scheme: scheme)
-            )
-            HStack {
+
+            if let localError {
+                SettingsStatusText(text: localError, isError: true)
+            } else if let errorMessage = runner.errorMessage, errorMessage != runner.status {
+                SettingsStatusText(text: errorMessage, isError: true)
+            }
+
+            HStack(spacing: 8) {
+                DockGhostButton(title: runner.finishedURL == nil ? "Cancel" : "Done") {
+                    runner.cancel()
+                    secret = ""
+                    confirmation = ""
+                    submittedSecret = ""
+                    onClose()
+                }
+                .disabled(runner.isRunning)
                 Spacer()
-                DockPrimaryButton(title: "Done", action: onClose)
+                if runner.needsLogin {
+                    DockPrimaryButton(title: "Continue") {
+                        startSetup()
+                    }
+                } else if runner.finishedURL == nil {
+                    DockPrimaryButton(title: "Setup schedule server") {
+                        startSetup()
+                    }
+                    .disabled(runner.isRunning)
+                }
             }
         }
         .padding(20)
-        .frame(width: 540)
+        .frame(width: 460)
         .background(Theme.color("Sidebar", scheme: scheme))
+        .interactiveDismissDisabled(setupLocked)
+        .onChange(of: runner.finishedURL) { _, url in
+            guard let url else { return }
+            let secretToSave = submittedSecret.isEmpty ? secret : submittedSecret
+            if let failure = model.saveScheduleServer(address: url, secret: secretToSave) {
+                localError = failure
+            } else {
+                secret = ""
+                confirmation = ""
+                submittedSecret = ""
+                Task { await model.refreshVisibleSurfaces() }
+            }
+        }
     }
 
-    private func guideStep(_ number: Int, _ markdown: String, commands: [String] = []) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Text("\(number).")
-                .font(AppFonts.ui(.body, weight: .semibold))
-                .foregroundStyle(Theme.color("Text Primary", scheme: scheme))
-                .frame(width: 22, alignment: .trailing)
-            VStack(alignment: .leading, spacing: 6) {
-                MarkdownLabel(
-                    markdown: markdown,
-                    role: .sidebar,
-                    color: Theme.color("Text Primary", scheme: scheme)
-                )
-                ForEach(commands, id: \.self) { command in
-                    Text(command)
-                        .font(.system(size: TypeScale.size(.caption, choice: AppFonts.choice), design: .monospaced))
-                        .foregroundStyle(Theme.color("Text Primary", scheme: scheme))
-                        .textSelection(.enabled)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 6)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(
-                            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                .fill(Theme.color("Surface", scheme: scheme))
-                        )
-                }
+    private var overwriteWarning: String? {
+        ScheduleServerSetup.overwriteWarning(
+            configured: model.scheduleServerConfigured,
+            address: model.scheduleServerAddress,
+            hasSecret: model.hasSavedScheduleSecret
+        )
+    }
+
+    private func startSetup() {
+        localError = nil
+        guard model.hasSavedToken else {
+            localError = "Save a Voice Monkey token first"
+            return
+        }
+        switch ScheduleServerSetup.confirmedSecret(secret: secret, confirmation: confirmation) {
+        case .failure(let message):
+            localError = message
+        case .success(let confirmed):
+            secret = confirmed
+            confirmation = confirmed
+            submittedSecret = confirmed
+            if runner.needsLogin {
+                runner.continueAfterLogin(secret: confirmed, token: model.savedVoiceMonkeyToken())
+            } else {
+                runner.start(secret: confirmed, token: model.savedVoiceMonkeyToken())
             }
         }
     }

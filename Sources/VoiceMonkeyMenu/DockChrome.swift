@@ -378,6 +378,7 @@ struct DockGhostButton: View {
     var title: String
     var action: () -> Void
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Button(action: action) {
@@ -390,6 +391,7 @@ struct DockGhostButton: View {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .stroke(Theme.color("Border", scheme: scheme), lineWidth: 1)
                 )
+                .opacity(isEnabled ? 1 : 0.45)
                 .dockHitTarget()
         }
         .buttonStyle(.plain)
@@ -786,7 +788,6 @@ struct DockLogo: View {
                 .resizable()
                 .interpolation(.high)
                 .frame(width: size, height: size)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         } else {
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(Color.white.opacity(0.15))
@@ -795,8 +796,8 @@ struct DockLogo: View {
     }
 
     private var logoPath: String {
-        Bundle.main.path(forResource: "AppIcon", ofType: "png")
-            ?? Bundle.main.path(forResource: "MenuBarIcon", ofType: "png")
+        Bundle.main.path(forResource: "SidebarLogo", ofType: "png")
+            ?? Bundle.main.path(forResource: "AppIcon", ofType: "png")
             ?? ""
     }
 }

@@ -214,6 +214,21 @@ public enum TimeZoneSearch {
 }
 
 public enum ScheduleTime {
+    public static func formatInput(previous: String, next: String) -> String {
+        let sanitized = sanitize(next)
+        if next.count < previous.count {
+            if sanitized.hasSuffix(":") {
+                return String(sanitized.dropLast())
+            }
+            return sanitized
+        }
+        let digits = sanitized.filter(\.isNumber)
+        if digits.count == 2, !sanitized.contains(":") {
+            return sanitized + ":"
+        }
+        return sanitized
+    }
+
     public static func sanitize(_ value: String) -> String {
         var hour = ""
         var minute = ""

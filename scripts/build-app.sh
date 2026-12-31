@@ -9,6 +9,7 @@ BIN_DIR="$(swift build -c release --show-bin-path)"
 BIN="$BIN_DIR/VoiceMonkeyMenu"
 APP="$HOME/Applications/VM Alexa.app"
 ICON_SRC="Sources/VoiceMonkeyMenu/Resources/AppIcon.png"
+SIDEBAR_LOGO_SRC="Sources/VoiceMonkeyMenu/Resources/SidebarLogo.png"
 MENU_ICON_SRC="Sources/VoiceMonkeyMenu/Resources/MenuBarIcon.png"
 FONT_SRC="Sources/VoiceMonkeyMenu/Resources/Fonts"
 PHOSPHOR_BUNDLE="$(find "$BIN_DIR" -name 'PhosphorSwift_PhosphorSwift.bundle' -print -quit)"
@@ -32,6 +33,12 @@ cp "$BIN" "$APP/Contents/MacOS/VoiceMonkeyMenu"
 cp packaging/Info.plist "$APP/Contents/Info.plist"
 cp -R "$FONT_SRC/." "$APP/Contents/Resources/Fonts/"
 cp -R "$PHOSPHOR_BUNDLE" "$APP/Contents/Resources/"
+mkdir -p "$APP/Contents/Resources/scheduler/migrations" "$APP/Contents/Resources/scheduler/src"
+cp setup-schedule-server.sh "$APP/Contents/Resources/setup-schedule-server.sh"
+cp scheduler/package.json scheduler/package-lock.json scheduler/schema.sql scheduler/wrangler.jsonc.example "$APP/Contents/Resources/scheduler/"
+cp scheduler/wrangler.jsonc.example "$APP/Contents/Resources/scheduler/wrangler.jsonc"
+cp scheduler/src/*.js "$APP/Contents/Resources/scheduler/src/"
+cp scheduler/migrations/*.sql "$APP/Contents/Resources/scheduler/migrations/"
 
 if [[ -f "$ICON_SRC" ]]; then
   cp "$ICON_SRC" "$APP/Contents/Resources/AppIcon.png"
@@ -44,6 +51,10 @@ if [[ -f "$ICON_SRC" ]]; then
   done
   iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
   rm -rf "$(dirname "$ICONSET")"
+fi
+
+if [[ -f "$SIDEBAR_LOGO_SRC" ]]; then
+  cp "$SIDEBAR_LOGO_SRC" "$APP/Contents/Resources/SidebarLogo.png"
 fi
 
 if [[ -f "$MENU_ICON_SRC" ]]; then

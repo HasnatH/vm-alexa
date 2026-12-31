@@ -75,6 +75,9 @@ public struct ScheduleClient: Sendable {
     }
 
     private func failure(for response: HTTPResponse) -> UserFacingError {
+        if response.status == 401 {
+            return UserFacingError(message: "The schedule server rejected the secret")
+        }
         guard response.status == 400 else { return unreachable() }
         let reason = String(decoding: response.data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         return UserFacingError(message: reason.isEmpty ? "Invalid schedule" : reason)
