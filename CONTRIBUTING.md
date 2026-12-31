@@ -42,7 +42,7 @@ ditto -c -k --keepParent "$HOME/Applications/VM Alexa.app" VM-Alexa.app.zip
 3. Create the release and upload the zip:
 
 ```bash
-gh release create v1.0.0 VM-Alexa.app.zip --title "VM Alexa 1.0.0" --notes "Download VM-Alexa.app.zip. The first time you open the unsigned app, right-click VM Alexa.app in Finder and choose Open. If macOS still blocks it, open System Settings > Privacy & Security and choose Open Anyway."
+gh release create v1.1.0 VM-Alexa.app.zip --title "VM Alexa 1.1.0" --notes "Download VM-Alexa.app.zip. The first time you open the unsigned app, right-click VM Alexa.app in Finder and choose Open. If macOS still blocks it, open System Settings > Privacy & Security and choose Open Anyway."
 ```
 
 4. Confirm the release page shows the zip, and that the README install steps still match.
