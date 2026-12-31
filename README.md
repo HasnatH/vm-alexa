@@ -2,9 +2,7 @@
 
 VM Alexa is a macOS Dock and MenuBar app for [Voice Monkey](https://voicemonkey.io) routine triggers for Amazon Alexa. The main window is the full app: Home, Routines, Schedules, History, and Settings. The menu bar extra is optional and stays available for quick triggers.
 
-This is an unofficial app. It is not affiliated with Amazon or Voice Monkey.
-
-A successful click or scheduled run shows `Sent to Alexa`. That result means Voice Monkey handed the trigger to Alexa and Alexa accepted it. It does not mean the plug has finished its routine. A routine that turns a plug on, waits, then turns it off keeps running inside Alexa after this app has already shown success.
+A successful click or scheduled run shows `Sent to Alexa`. That result means Voice Monkey handed the trigger to Alexa and Alexa accepted it. Alexa may still be carrying out the routine after this app has already shown success. A routine that waits, then changes a light, lock, thermostat, speaker, or other device keeps running inside Alexa after the trigger has been accepted.
 
 The repository name is `vm-alexa`. The installed app is `VM Alexa.app`. The bundle identifier is `local.vmalexa.app`.
 
